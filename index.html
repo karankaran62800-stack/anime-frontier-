@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ANIME FRONTIER — Open World</title>
+<style>
+:root{--cyan:#63f4ff;--pink:#ff4eb8;--gold:#ffd76a}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111d;color:#fff;font-family:Inter,system-ui,Arial}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 8px #000}
+.panel{background:linear-gradient(135deg,#091a2bdd,#102c40bb);border:1px solid #63f4ff66;box-shadow:0 0 22px #23d9ff20;backdrop-filter:blur(9px);border-radius:13px;padding:10px 13px}
+#brand{position:absolute;left:18px;top:16px;font-weight:950;letter-spacing:2px;font-size:18px;color:var(--cyan)}
+#brand small{display:block;font-size:9px;letter-spacing:4px;color:#c3e9ef}
+#stats{position:absolute;left:18px;top:66px;width:190px;font-size:12px}
+.bar{height:8px;border-radius:8px;background:#ffffff24;margin:5px 0 9px;overflow:hidden}.fill{height:100%;border-radius:8px}
+#mission{position:absolute;right:18px;top:18px;width:220px;font-size:12px}
+#mission b{color:var(--gold)}
+#controls{position:absolute;left:18px;bottom:18px;font-size:11px;color:#d2eaf1}
+#character{position:absolute;right:18px;bottom:18px;min-width:190px;text-align:right}
+#character strong{font-size:14px;color:var(--cyan)}
+#toast{position:absolute;top:23%;left:50%;transform:translateX(-50%);font-weight:900;letter-spacing:2px;color:var(--gold);font-size:18px;opacity:0;transition:opacity .3s}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#173b57dd,#030812f5);z-index:5}
+.card{width:min(720px,92vw);max-height:92vh;overflow:auto;padding:26px;border:1px solid #63f4ff80;border-radius:20px;background:linear-gradient(145deg,#102b40f2,#07111df5);box-shadow:0 0 70px #16cce833}
+h1{margin:0;color:var(--cyan);font-size:clamp(28px,6vw,52px);letter-spacing:3px;line-height:1}
+.sub{color:#c6dce5;margin:10px 0 18px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px}
+.hero{border:1px solid #ffffff35;background:#ffffff0b;color:#fff;padding:12px 8px;border-radius:12px;text-align:left;cursor:pointer}
+.hero.selected{border-color:var(--cyan);background:#1acbe52b;box-shadow:0 0 18px #31eaff30}
+.hero b{display:block;font-size:13px}.hero small{color:#a9c7d4;font-size:10px}
+button.start{margin-top:18px;width:100%;padding:15px;border:0;border-radius:12px;background:linear-gradient(90deg,#20cfe9,#8a6cff);color:#06121b;font-weight:950;letter-spacing:2px;font-size:15px;cursor:pointer}
+.note{font-size:10px;color:#8faeba;margin-top:10px;line-height:1.5}
+#mobile{display:none;position:fixed;inset:auto 0 14px;z-index:3;pointer-events:none}
+.pad{position:absolute;bottom:0;left:18px;display:grid;grid-template-columns:44px 44px 44px;gap:4px;pointer-events:auto}
+.pad button,.action{width:44px;height:44px;border-radius:12px;border:1px solid #7defff88;background:#071c2bc9;color:white;font-weight:bold}
+.pad button:nth-child(1){grid-column:2}.pad button:nth-child(2){grid-column:1;grid-row:2}.pad button:nth-child(3){grid-column:2;grid-row:2}.pad button:nth-child(4){grid-column:3;grid-row:2}
+.actions{position:absolute;right:18px;bottom:8px;display:flex;gap:8px;pointer-events:auto}.action{width:58px;height:58px;border-radius:50%;font-size:11px}
+@media(max-width:700px){#mobile{display:block}#controls{display:none}#mission{width:160px;font-size:10px}#stats{width:150px;font-size:10px}#character{bottom:105px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div id="brand">ANIME FRONTIER <small>OPEN WORLD • RIFT ZONE</small></div>
+ <div id="stats" class="panel">VITALITY <span id="hpv">100</span><div class="bar"><div id="hp" class="fill" style="width:100%;background:#53f2b2"></div></div>ENERGY <span id="ev">100</span><div class="bar"><div id="energy" class="fill" style="width:100%;background:#66dfff"></div></div>RANK <b id="rank">E</b> · XP <span id="xp">0</span></div>
+ <div id="mission" class="panel"><b>RIFT ALERT</b><br>Clear rogue training drones and explore the frontier.<br><span id="objective">Drones: 0 / 8</span></div>
+ <div id="controls" class="panel">WASD / ARROWS — MOVE &nbsp; • &nbsp; MOUSE — AIM &nbsp; • &nbsp; CLICK — BLAST<br>SPACE — DASH &nbsp; • &nbsp; E — SPECIAL ABILITY &nbsp; • &nbsp; SHIFT — SPRINT</div>
+ <div id="character" class="panel"><strong id="heroName">MONKEY D. LUFFY</strong><br><span id="heroPower">Gum-Gum Burst</span></div>
+ <div id="toast"></div>
+</div>
+<div id="mobile">
+ <div class="pad"><button data-key="w">▲</button><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div>
+ <div class="actions"><button class="action" id="shootBtn">BLAST</button><button class="action" id="dashBtn">DASH</button><button class="action" id="specialBtn">POWER</button></div>
+</div>
+<div id="menu"><div class="card">
+ <h1>ANIME<br>FRONTIER</h1>
+ <div class="sub">A single-file 2D open-world anime action prototype. Pick a fighter, enter the neon frontier, and take on the rogue drones.</div>
+ <div class="grid" id="heroes"></div>
+ <button class="start" id="start">ENTER THE FRONTIER</button>
+ <div class="note">Fan-made crossover-style prototype. Characters are represented with simple original canvas artwork; no external assets required. Best experienced on desktop, also supports touch controls. This is a stylized 4K-ready canvas game, not a photorealistic 3D 4K production.</div>
+</div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=innerWidth,H=innerHeight,DPR=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+const heroes=[
+{name:'MONKEY D. LUFFY',short:'Luffy',power:'Gum-Gum Burst',color:'#e84c43',hair:'#15151b',desc:'Elastic shockwave'},
+{name:'RORONOA ZORO',short:'Zoro',power:'Three-Sword Arc',color:'#54c58b',hair:'#3f9d69',desc:'Triple energy slash'},
+{name:'NARUTO UZUMAKI',short:'Naruto',power:'Shadow Clone Pulse',color:'#f39b35',hair:'#ffcf58',desc:'Spiral chakra burst'},
+{name:'SON GOKU',short:'Goku',power:'Ki Nova',color:'#f08b36',hair:'#17131a',desc:'Charged energy orb'},
+{name:'SATORU GOJO',short:'Gojo',power:'Infinity Wave',color:'#6b8cff',hair:'#e6efff',desc:'Blue spatial wave'},
+{name:'ICHIGO KUROSAKI',short:'Ichigo',power:'Getsuga Wave',color:'#e66b46',hair:'#e8a35b',desc:'Crescent energy wave'},
+{name:'SAKURA HARUNO',short:'Sakura',power:'Cherry Impact',color:'#ed7da9',hair:'#e96d9e',desc:'Focused impact burst'},
+{name:'TANJIRO KAMADO',short:'Tanjiro',power:'Water Dragon',color:'#4db8a4',hair:'#2d2425',desc:'Flowing water ring'}
+];
+let selected=0,started=false,keys={},mouse={x:W/2,y:H/2,down:false},player={x:0,y:0,hp:100,en:100,angle:0,speed:3.1,inv:0},cam={x:0,y:0},shots=[],foes=[],particles=[],xp=0,kills=0,world=4200,last=0,spawn=0,shake=0;
+const $=id=>document.getElementById(id);
+function buildHeroes(){ $('heroes').innerHTML='';heroes.forEach((h,i)=>{let b=document.createElement('button');b.className='hero'+(i===selected?' selected':'');b.innerHTML=`<b>${h.short}</b><small>${h.power}</small>`;b.onclick=()=>{selected=i;document.querySelectorAll('.hero').forEach((x,j)=>x.classList.toggle('selected',i===j));};$('heroes').appendChild(b)})}buildHeroes();
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.opacity=0,1300)}
+function start(){started=true;$('menu').style.display='none';$('heroName').textContent=heroes[selected].name;$('heroPower').textContent=heroes[selected].power;player.x=world/2;player.y=world/2;for(let i=0;i<10;i++)spawnFoe();toast('WELCOME TO THE FRONTIER')}
+$('start').onclick=start;
+function rand(a,b){return a+Math.random()*(b-a)}
+function spawnFoe(){let a=rand(0,Math.PI*2),r=rand(430,850);foes.push({x:Math.max(80,Math.min(world-80,player.x+Math.cos(a)*r)),y:Math.max(80,Math.min(world-80,player.y+Math.sin(a)*r)),hp:3,spd:rand(.65,1.15),phase:rand(0,7),size:rand(15,22)})}
+function particle(x,y,color,n=8){for(let i=0;i<n;i++){let a=rand(0,Math.PI*2),s=rand(1,4);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(18,35),color})}}
+function fire(){if(!started)return;let a=player.angle;shots.push({x:player.x+Math.cos(a)*24,y:player.y+Math.sin(a)*24,vx:Math.cos(a)*10,vy:Math.sin(a)*10,life:70,damage:1});particle(player.x+Math.cos(a)*23,player.y+Math.sin(a)*23,'#8ffaff',3)}
+function special(){if(!started||player.en<35)return;player.en-=35;let h=heroes[selected];let radius=selected===4?260:190;particle(player.x,player.y,h.color,48);foes.forEach(f=>{let d=Math.hypot(f.x-player.x,f.y-player.y);if(d<radius){f.hp-=selected===3?4:3;let q=Math.atan2(f.y-player.y,f.x-player.x);f.x+=Math.cos(q)*70;f.y+=Math.sin(q)*70;if(f.hp<=0)kill(f)}});shake=12;toast(h.power.toUpperCase()+'!')}
+function kill(f){if(f.dead)return;f.dead=true;kills++;xp+=25;particle(f.x,f.y,'#ffcc66',18);if(kills%4===0)toast('RIFT CLEARED · + BONUS XP')}
+function dash(){if(!started)return;player.x=Math.max(50,Math.min(world-50,player.x+Math.cos(player.angle)*135));player.y=Math.max(50,Math.min(world-50,player.y+Math.sin(player.angle)*135));player.inv=22;particle(player.x,player.y,'#65efff',14)}
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();dash()}if(e.key.toLowerCase()==='e')special()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){mouse.down=true;fire()}});
+addEventListener('pointerup',()=>mouse.down=false);
+$('shootBtn').onclick=fire;$('dashBtn').onclick=dash;$('specialBtn').onclick=special;
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+function drawWorld(){ctx.fillStyle='#081522';ctx.fillRect(0,0,W,H);let ox=-cam.x,oy=-cam.y;
+ // layered atmospheric glow
+ let g=ctx.createRadialGradient(W*.5,H*.45,20,W*.5,H*.45,Math.max(W,H)*.8);g.addColorStop(0,'#173c50');g.addColorStop(1,'#07111c');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // floor tiles
+ let step=100,sx=Math.floor(cam.x/step)*step,sy=Math.floor(cam.y/step)*step;
+ ctx.lineWidth=1;for(let x=sx;x<cam.x+W+step;x+=step){for(let y=sy;y<cam.y+H+step;y+=step){let xx=x-cam.x,yy=y-cam.y;ctx.strokeStyle=((x/step+y/step)%4===0)?'#2a6b7b33':'#6cc4d00d';ctx.strokeRect(xx,yy,step,step)}}
+ // district rings and landmarks
+ for(let i=0;i<7;i++){let x=350+i*570,y=500+(i%3)*1050;ctx.beginPath();ctx.arc(x-cam.x,y-cam.y,170,0,Math.PI*2);ctx.strokeStyle='#4dd9ef24';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#a2e7ed18';ctx.font='bold 13px system-ui';ctx.fillText(['NEON HARBOR','SKYLINE PARK','RIFT MARKET','EMBER DISTRICT'][i%4],x-cam.x-55,y-cam.y-185)}
+ // scattered luminous rocks/buildings
+ for(let i=0;i<90;i++){let x=((i*479+83)%world)-cam.x,y=((i*733+211)%world)-cam.y;if(x>-50&&x<W+50&&y>-50&&y<H+50){ctx.fillStyle=i%3?'#183849':'#21495a';ctx.fillRect(x,y,randStatic(i,22,55),randStatic(i+1,18,45));ctx.strokeStyle='#5be9f244';ctx.strokeRect(x,y,randStatic(i,22,55),randStatic(i+1,18,45));}}
+ // border
+ ctx.strokeStyle='#4bd9e9';ctx.globalAlpha=.35;ctx.lineWidth=8;ctx.strokeRect(-cam.x,-cam.y,world,world);ctx.globalAlpha=1;
+}
+function randStatic(i,a,b){let v=Math.sin(i*91.7)*43758.5;v-=Math.floor(v);return a+v*(b-a)}
+function drawFighter(x,y,color,hair,angle,isPlayer=false){ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.shadowBlur=isPlayer?24:13;ctx.shadowColor=color;
+ ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(0,15,16,7,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(-10,-10,20,27,6);ctx.fill();
+ ctx.fillStyle='#f0c7a4';ctx.beginPath();ctx.arc(0,-15,10,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=hair;ctx.beginPath();ctx.moveTo(-10,-18);ctx.lineTo(-8,-29);ctx.lineTo(-1,-23);ctx.lineTo(4,-31);ctx.lineTo(9,-19);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#eaffff';ctx.fillRect(3,-17,4,2);
+ ctx.strokeStyle='#b8faff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(19,2);ctx.stroke();
+ if(isPlayer){ctx.strokeStyle='#5ff5ff88';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,28,0,Math.PI*2);ctx.stroke()}
+ ctx.restore()}
+function draw(){drawWorld();let px=player.x-cam.x,py=player.y-cam.y;
+ // decorative portals
+ for(let i=0;i<5;i++){let x=(450+i*780)-cam.x,y=(900+(i%2)*900)-cam.y;ctx.beginPath();ctx.arc(x,y,34+Math.sin(performance.now()/500+i)*5,0,Math.PI*2);ctx.strokeStyle='#b26dff88';ctx.lineWidth=4;ctx.stroke()}
+ foes.forEach(f=>{if(f.dead)return;let x=f.x-cam.x,y=f.y-cam.y;ctx.fillStyle='#ff6c7c';ctx.shadowBlur=20;ctx.shadowColor='#ff4268';ctx.beginPath();ctx.arc(x,y,f.size,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#1a2331';ctx.fillRect(x-8,y-4,5,4);ctx.fillRect(x+4,y-4,5,4);ctx.fillStyle='#fff';ctx.fillRect(x-13,y-f.size-10,26,3);ctx.fillStyle='#ff697c';ctx.fillRect(x-13,y-f.size-10,26*Math.max(0,f.hp/3),3)});
+ shots.forEach(s=>{ctx.fillStyle='#9efaff';ctx.shadowBlur=18;ctx.shadowColor='#52edff';ctx.beginPath();ctx.arc(s.x-cam.x,s.y-cam.y,5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0});
+ particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/35);ctx.fillStyle=p.color;ctx.fillRect(p.x-cam.x,p.y-cam.y,4,4)});ctx.globalAlpha=1;
+ if(player.inv%4<2)drawFighter(px,py,heroes[selected].color,heroes[selected].hair,player.angle,true);
+ // minimap
+ let mw=120,mh=120,mx=W-145,my=H-150;ctx.fillStyle='#06121dcc';ctx.fillRect(mx,my,mw,mh);ctx.strokeStyle='#63f4ff88';ctx.strokeRect(mx,my,mw,mh);foes.forEach(f=>{if(f.dead)return;ctx.fillStyle='#ff7183';ctx.fillRect(mx+f.x/world*mw-1,my+f.y/world*mh-1,3,3)});ctx.fillStyle='#64f5ff';ctx.beginPath();ctx.arc(mx+player.x/world*mw,my+player.y/world*mh,4,0,7);ctx.fill();ctx.fillStyle='#d6f9ff';ctx.font='9px system-ui';ctx.fillText('FRONTIER MAP',mx+7,my+12);
+}
+function update(dt){if(!started)return;let sp=player.speed*(keys.shift?1.55:1);let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);let l=Math.hypot(dx,dy)||1;player.x=Math.max(45,Math.min(world-45,player.x+dx/l*sp*dt));player.y=Math.max(45,Math.min(world-45,player.y+dy/l*sp*dt));cam.x=Math.max(0,Math.min(world-W,player.x-W/2));cam.y=Math.max(0,Math.min(world-H,player.y-H/2));player.angle=Math.atan2(mouse.y-H/2,mouse.x-W/2);
+ if(mouse.down&&performance.now()-last>160){fire();last=performance.now()}
+ player.en=Math.min(100,player.en+.025*dt);if(player.inv>0)player.inv-=dt*.06;
+ foes.forEach(f=>{if(f.dead)return;let a=Math.atan2(player.y-f.y,player.x-f.x),d=Math.hypot(player.x-f.x,player.y-f.y);if(d>24){f.x+=Math.cos(a)*f.spd*dt*.65;f.y+=Math.sin(a)*f.spd*dt*.65}if(d<34&&player.inv<=0){player.hp-=.09*dt;shake=2}});
+ shots.forEach(s=>{s.x+=s.vx*dt*.6;s.y+=s.vy*dt*.6;s.life-=dt*.06;foes.forEach(f=>{if(!f.dead&&Math.hypot(f.x-s.x,f.y-s.y)<f.size+5){f.hp-=1;s.life=0;particle(s.x,s.y,'#9dfaff',4);if(f.hp<=0)kill(f)}})});shots=shots.filter(s=>s.life>0);
+ particles.forEach(p=>{p.x+=p.vx*dt*.4;p.y+=p.vy*dt*.4;p.life-=dt*.07});particles=particles.filter(p=>p.life>0);foes=foes.filter(f=>!f.dead||Math.random()>.98);
+ spawn+=dt;if(spawn>2500&&foes.filter(f=>!f.dead).length<12){spawn=0;spawnFoe()}
+ if(player.hp<=0){player.hp=100;player.x=world/2;player.y=world/2;toast('REBOOTED AT BASE')}
+ $('hpv').textContent=Math.ceil(player.hp);$('hp').style.width=player.hp+'%';$('ev').textContent=Math.floor(player.en);$('energy').style.width=player.en+'%';$('xp').textContent=xp;$('rank').textContent=xp>500?'A':xp>250?'B':xp>100?'C':'E';$('objective').textContent=`Drones: ${kills} / 8`;
+}
+let prev=performance.now();function loop(t){let dt=Math.min(40,t-prev);prev=t;update(dt);if(shake>0){ctx.save();ctx.translate(rand(-shake,shake),rand(-shake,shake));shake*=.88;draw();ctx.restore()}else draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
