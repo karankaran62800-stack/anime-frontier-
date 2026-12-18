@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ANIME FRONTIER — HTML5 Battle Royale</title>
+<style>
+:root{--cyan:#55e7ff;--pink:#ff5db1;--gold:#ffd36a;--panel:rgba(7,12,28,.82)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07101e;color:#fff;font-family:system-ui,Segoe UI,Arial}
+canvas{display:block;width:100vw;height:100vh;touch-action:none;background:#142b35}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:var(--panel);border:1px solid #5ceaff55;border-radius:12px;padding:9px 12px;backdrop-filter:blur(8px);box-shadow:0 0 18px #00d9ff18}
+#brand{position:absolute;top:12px;left:12px;font-weight:1000;letter-spacing:2px;font-size:clamp(14px,2.4vw,22px);text-shadow:0 0 12px #29dfff}
+#stats{position:absolute;top:12px;right:12px;text-align:right;font-size:12px;line-height:1.7}
+#healthWrap{position:absolute;left:12px;top:58px;width:190px}
+.bar{height:9px;background:#263447;border-radius:9px;overflow:hidden;margin-top:5px}.fill{height:100%;width:100%;background:linear-gradient(90deg,#35e69b,#a7ff85);transition:width .15s}
+#zone{position:absolute;left:12px;top:111px;font-size:12px}
+#help{position:absolute;left:12px;bottom:12px;font-size:11px;max-width:260px;line-height:1.5}
+#notice{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-weight:900;letter-spacing:2px;text-align:center;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .25s}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#234d66cc,#050916f2 70%);z-index:5;padding:18px}
+.card{width:min(620px,96vw);padding:25px;border:1px solid #5ceaff66;border-radius:20px;background:linear-gradient(145deg,#101d37f2,#09101ff5);box-shadow:0 0 55px #00cfff22;text-align:center}
+h1{margin:0;color:#fff;font-size:clamp(32px,8vw,58px);line-height:1;letter-spacing:3px;text-shadow:0 0 22px #00cfff}
+.sub{color:#9feeff;letter-spacing:4px;font-size:11px;margin:9px 0 18px}
+.desc{color:#c4d6e8;font-size:14px;line-height:1.6;max-width:490px;margin:0 auto 18px}
+.roster{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0}
+.hero{width:112px;padding:10px 7px;border:1px solid #4ddcf866;border-radius:12px;background:#14243d;cursor:pointer;color:white}
+.hero.selected{border:2px solid var(--gold);box-shadow:0 0 18px #ffcf5c55}
+.avatar{height:55px;font-size:38px;display:grid;place-items:center}
+.hero b{display:block;font-size:12px}.hero small{color:#9eb8d3;font-size:10px}
+button{border:0;border-radius:12px;background:linear-gradient(90deg,#16c8e9,#766bff);color:#04101c;font-weight:900;letter-spacing:1px;padding:14px 28px;font-size:14px;cursor:pointer}
+button:active{transform:scale(.98)}
+#endText{font-size:14px;color:#d2e7f5;margin:14px}
+#mobile{position:fixed;inset:0;pointer-events:none;display:none}
+#stick{position:absolute;left:22px;bottom:28px;width:112px;height:112px;border-radius:50%;background:#bdefff22;border:2px solid #a5efff66;pointer-events:auto;touch-action:none}
+#nub{position:absolute;width:42px;height:42px;left:33px;top:33px;border-radius:50%;background:#7ceaffaa;border:1px solid #fff9}
+#fire{position:absolute;right:24px;bottom:38px;width:82px;height:82px;border-radius:50%;background:#ff5da966;border:2px solid #ffb0d8;pointer-events:auto;color:white;font-weight:900;display:grid;place-items:center;touch-action:none}
+#dash{position:absolute;right:34px;bottom:137px;width:58px;height:58px;border-radius:50%;background:#5de9ff55;border:2px solid #a9f7ff;pointer-events:auto;color:white;display:grid;place-items:center;font-size:11px}
+@media (pointer:coarse){#mobile{display:block}#help{display:none}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div id="brand">✦ ANIME FRONTIER</div>
+ <div id="stats" class="panel">SURVIVORS <b id="alive">12</b><br>ELIMS <b id="kills">0</b><br>SHARDS <b id="shards">0</b></div>
+ <div id="healthWrap" class="panel"><b id="heroName">NOVA</b> · VITALITY<div class="bar"><div class="fill" id="hp"></div></div></div>
+ <div id="zone" class="panel">✧ FRONTIER ZONE: <b id="timer">90</b>s</div>
+ <div id="help" class="panel">WASD / arrows: move · Mouse: aim · Click / Space: energy pulse · Shift: dash<br>Collect cyan shards. Stay inside the shrinking frontier zone.</div>
+ <div id="notice"></div>
+</div>
+<div id="mobile"><div id="stick"><div id="nub"></div></div><div id="dash">DASH</div><div id="fire">PULSE</div></div>
+<div id="menu">
+ <div class="card">
+  <h1>ANIME<br>FRONTIER</h1><div class="sub">OPEN-WORLD • LAST CREW STANDING</div>
+  <p class="desc">Drop into the wild frontier, choose an original anime hero, gather energy shards and outlast rival explorers as the safe zone contracts. This is a stylized arcade adventure with fantasy energy effects.</p>
+  <b>CHOOSE YOUR FRONTIER HERO</b>
+  <div class="roster" id="roster">
+   <div class="hero selected" data-id="0"><div class="avatar">🌟</div><b>NOVA</b><small>Balanced explorer</small></div>
+   <div class="hero" data-id="1"><div class="avatar">⚡</div><b>KAI</b><small>Swift runner</small></div>
+   <div class="hero" data-id="2"><div class="avatar">🌙</div><b>YUMI</b><small>Pulse specialist</small></div>
+   <div class="hero" data-id="3"><div class="avatar">🔥</div><b>REN</b><small>Frontier guardian</small></div>
+  </div>
+  <button id="start">ENTER THE FRONTIER</button>
+  <div id="endText"></div>
+ </div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,scale=1;
+function resize(){W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio;scale=devicePixelRatio;ctx.setTransform(scale,0,0,scale,0,0);W=innerWidth;H=innerHeight}
+addEventListener('resize',resize);resize();
+const WORLD={w:2200,h:1600};
+const heroes=[
+ {name:'NOVA',emoji:'🌟',color:'#5ceaff',speed:205,rate:1},
+ {name:'KAI',emoji:'⚡',color:'#ffd45c',speed:245,rate:.92},
+ {name:'YUMI',emoji:'🌙',color:'#d8a1ff',speed:195,rate:.72},
+ {name:'REN',emoji:'🔥',color:'#ff866a',speed:210,rate:.82}
+];
+let selected=0,player,bots=[],bolts=[],shards=[],decor=[],keys={},mouse={x:innerWidth/2,y:innerHeight/2,down:false},cam={x:0,y:0},zone={x:1100,y:800,r:900,start:900},elapsed=0,kills=0,got=0,playing=false,over=false,last=0,noticeTimer=0;
+const rand=(a,b)=>a+Math.random()*(b-a),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function say(s){let n=document.getElementById('notice');n.textContent=s;n.style.opacity=1;noticeTimer=1.8}
+function reset(){
+ const h=heroes[selected];player={x:WORLD.w/2+rand(-120,120),y:WORLD.h/2+rand(-100,100),r:17,hp:100,max:100,speed:h.speed,color:h.color,cd:0,dash:0,face:0};
+ bots=[];bolts=[];shards=[];decor=[];kills=0;got=0;elapsed=0;zone={x:WORLD.w/2,y:WORLD.h/2,r:900,start:900};over=false;
+ for(let i=0;i<11;i++){let a=rand(0,Math.PI*2),d=rand(300,800);bots.push({x:WORLD.w/2+Math.cos(a)*d,y:WORLD.h/2+Math.sin(a)*d,r:16,hp:55,speed:rand(65,95),color:['#ff6e9d','#b48cff','#ffb15e','#6fffc9'][i%4],cd:rand(.2,2),phase:rand(0,7),alive:true})}
+ for(let i=0;i<45;i++)shards.push({x:rand(70,WORLD.w-70),y:rand(70,WORLD.h-70),r:7,t:rand(0,7),taken:false});
+ for(let i=0;i<125;i++)decor.push({x:rand(0,WORLD.w),y:rand(0,WORLD.h),type:Math.random()<.65?'tree':'rock',s:rand(.6,1.4)});
+ document.getElementById('heroName').textContent=h.name;updateHud();say('EXPLORE. SURVIVE. BECOME FRONTIER LEGEND.');
+}
+function updateHud(){document.getElementById('alive').textContent=1+bots.filter(b=>b.alive).length;document.getElementById('kills').textContent=kills;document.getElementById('shards').textContent=got;document.getElementById('hp').style.width=Math.max(0,player.hp)+'%';document.getElementById('timer').textContent=Math.max(0,Math.ceil(90-elapsed))}
+function start(){document.getElementById('menu').style.display='none';reset();playing=true;last=performance.now();requestAnimationFrame(loop)}
+document.querySelectorAll('.hero').forEach(el=>el.addEventListener('click',()=>{document.querySelectorAll('.hero').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');selected=+el.dataset.id}));
+document.getElementById('start').onclick=start;
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();shoot()}if(e.key==='Shift')dash()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){mouse.down=true;shoot()}});
+addEventListener('pointerup',()=>mouse.down=false);
+function shoot(){if(!playing||over||player.cd>0)return;let wx=mouse.x+cam.x,wy=mouse.y+cam.y;let a=Math.atan2(wy-player.y,wx-player.x);player.face=a;bolts.push({x:player.x+Math.cos(a)*20,y:player.y+Math.sin(a)*20,vx:Math.cos(a)*560,vy:Math.sin(a)*560,life:1.25,owner:'p',r:6});player.cd=.32*heroes[selected].rate}
+function dash(){if(!playing||over||player.dash>0)return;let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);let l=Math.hypot(dx,dy)||1;player.x+=dx/l*105;player.y+=dy/l*105;player.dash=2.1}
+const stick=document.getElementById('stick'),nub=document.getElementById('nub'),fire=document.getElementById('fire'),dashBtn=document.getElementById('dash');let joy={x:0,y:0};
+stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);joyMove(e)});
+stick.addEventListener('pointermove',e=>{if(e.buttons)joyMove(e)});
+stick.addEventListener('pointerup',()=>{joy={x:0,y:0};nub.style.transform='translate(0,0)'});
+function joyMove(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),m=Math.min(34,l),a=Math.atan2(dy,dx);joy={x:Math.cos(a)*m/34,y:Math.sin(a)*m/34};nub.style.transform=`translate(${joy.x*34}px,${joy.y*34}px)`}
+fire.addEventListener('pointerdown',e=>{e.preventDefault();let target=bots.filter(b=>b.alive).sort((a,b)=>dist(player,a)-dist(player,b))[0];if(target){mouse.x=target.x-cam.x;mouse.y=target.y-cam.y}shoot()});
+dashBtn.addEventListener('pointerdown',e=>{e.preventDefault();dash()});
+function update(dt){
+ elapsed+=dt;player.cd=Math.max(0,player.cd-dt);player.dash=Math.max(0,player.dash-dt);
+ let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y,l=Math.hypot(dx,dy);if(l){player.x+=dx/l*player.speed*dt;player.y+=dy/l*player.speed*dt}
+ player.x=Math.max(20,Math.min(WORLD.w-20,player.x));player.y=Math.max(20,Math.min(WORLD.h-20,player.y));
+ if(mouse.down&&player.cd<=0)shoot();
+ zone.r=Math.max(190,zone.start-Math.max(0,elapsed-8)*6.8);
+ for(let b of bots){if(!b.alive)continue;b.phase+=dt;b.cd-=dt;let d=dist(b,player),a=Math.atan2(player.y-b.y,player.x-b.x);if(d>180){b.x+=Math.cos(a)*b.speed*dt;b.y+=Math.sin(a)*b.speed*dt}else{b.x+=Math.cos(a+Math.PI/2)*Math.sin(b.phase)*b.speed*.45*dt;b.y+=Math.sin(a+Math.PI/2)*Math.sin(b.phase)*b.speed*.45*dt}
+ if(d<480&&b.cd<=0){let aa=a+rand(-.18,.18);bolts.push({x:b.x,y:b.y,vx:Math.cos(aa)*260,vy:Math.sin(aa)*260,life:1.9,owner:'b',r:5});b.cd=rand(1.5,2.5)}
+ if(Math.hypot(b.x-zone.x,b.y-zone.y)>zone.r){b.hp-=dt*4;if(b.hp<=0)b.alive=false}
+ }
+ for(let q of bolts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt;if(q.owner==='p'){for(let b of bots){if(b.alive&&Math.hypot(q.x-b.x,q.y-b.y)<b.r+q.r){b.hp-=28;q.life=0;if(b.hp<=0){b.alive=false;kills++;shards.push({x:b.x,y:b.y,r:7,t:0,taken:false})}break}}}else if(Math.hypot(q.x-player.x,q.y-player.y)<player.r+q.r){player.hp-=13;q.life=0}}
+ bolts=bolts.filter(q=>q.life>0&&q.x>-20&&q.y>-20&&q.x<WORLD.w+20&&q.y<WORLD.h+20);
+ for(let s of shards)if(!s.taken&&Math.hypot(s.x-player.x,s.y-player.y)<28){s.taken=true;got++;player.hp=Math.min(100,player.hp+4)}
+ if(Math.hypot(player.x-zone.x,player.y-zone.y)>zone.r)player.hp-=dt*7;
+ if(player.hp<=0){player.hp=0;finish(false)}else if(bots.every(b=>!b.alive))finish(true);
+ cam.x=Math.max(0,Math.min(WORLD.w-W,player.x-W/2));cam.y=Math.max(0,Math.min(WORLD.h-H,player.y-H/2));
+ if(noticeTimer>0){noticeTimer-=dt;if(noticeTimer<=0)document.getElementById('notice').style.opacity=0}
+ updateHud();
+}
+function finish(win){if(over)return;over=true;playing=false;document.getElementById('menu').style.display='flex';document.querySelector('h1').innerHTML=win?'FRONTIER<br>CHAMPION':'GAME<br>OVER';document.querySelector('.sub').textContent=win?'YOU RULE THE WILDS':'YOUR RUN HAS ENDED';document.getElementById('endText').textContent=`Eliminations: ${kills} · Energy shards: ${got}`;document.getElementById('start').textContent='PLAY AGAIN'}
+function draw(){
+ ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(-cam.x,-cam.y);
+ // island terrain
+ ctx.fillStyle='#173b3b';ctx.fillRect(0,0,WORLD.w,WORLD.h);
+ for(let y=0;y<WORLD.h;y+=80){for(let x=0;x<WORLD.w;x+=80){ctx.fillStyle=((x/80+y/80)%2?'#1b4140':'#1d4540');ctx.fillRect(x,y,78,78)}}
+ // paths and water pools
+ ctx.strokeStyle='#b19b6a';ctx.lineWidth=55;ctx.globalAlpha=.22;ctx.beginPath();ctx.moveTo(120,1200);ctx.bezierCurveTo(600,900,900,1300,1400,700);ctx.bezierCurveTo(1700,400,1850,500,2100,180);ctx.stroke();ctx.globalAlpha=1;
+ for(let d of decor){if(d.type==='tree'){ctx.fillStyle='#102d2d';ctx.beginPath();ctx.arc(d.x+5,d.y+7,18*d.s,0,7);ctx.fill();ctx.fillStyle='#286b53';ctx.beginPath();ctx.arc(d.x,d.y,17*d.s,0,7);ctx.fill();ctx.fillStyle='#3d9467';ctx.beginPath();ctx.arc(d.x-5*d.s,d.y-5*d.s,8*d.s,0,7);ctx.fill()}else{ctx.fillStyle='#637779';ctx.beginPath();ctx.ellipse(d.x,d.y,13*d.s,9*d.s,.3,0,7);ctx.fill()}}
+ // landmark
+ ctx.fillStyle='#294c68';ctx.fillRect(960,690,280,190);ctx.strokeStyle='#76d9e9';ctx.lineWidth=4;ctx.strokeRect(960,690,280,190);ctx.fillStyle='#9deaff';ctx.font='bold 18px system-ui';ctx.fillText('SKY HARBOR',1015,785);
+ // shards
+ for(let s of shards)if(!s.taken){s.t+=.08;ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.t);ctx.fillStyle='#62f5ff';ctx.shadowColor='#35eaff';ctx.shadowBlur=16;ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,0);ctx.lineTo(0,10);ctx.lineTo(-7,0);ctx.closePath();ctx.fill();ctx.restore()}
+ // zone ring
+ ctx.beginPath();ctx.arc(zone.x,zone.y,zone.r,0,7);ctx.strokeStyle='#69e9ff';ctx.lineWidth=5;ctx.setLineDash([18,12]);ctx.shadowColor='#43dfff';ctx.shadowBlur=18;ctx.stroke();ctx.setLineDash([]);ctx.shadowBlur=0;
+ // bolts
+ for(let q of bolts){ctx.fillStyle=q.owner==='p'?'#72f5ff':'#ff83bd';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=13;ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,7);ctx.fill();ctx.shadowBlur=0}
+ // bots
+ for(let b of bots)if(b.alive){drawPerson(b.x,b.y,b.color,'✦',b.hp/55)}
+ drawPerson(player.x,player.y,player.color,heroes[selected].emoji,1,true);
+ ctx.restore();
+ // minimap
+ const mw=132,mh=96,mx=W-148,my=H-112;ctx.fillStyle='#071323cc';ctx.fillRect(mx,my,mw,mh);ctx.strokeStyle='#77eaff';ctx.strokeRect(mx,my,mw,mh);ctx.save();ctx.beginPath();ctx.rect(mx,my,mw,mh);ctx.clip();ctx.strokeStyle='#7cecff';ctx.beginPath();ctx.arc(mx+zone.x/WORLD.w*mw,my+zone.y/WORLD.h*mh,zone.r/WORLD.w*mw,0,7);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(mx+player.x/WORLD.w*mw,my+player.y/WORLD.h*mh,3,0,7);ctx.fill();for(let b of bots)if(b.alive){ctx.fillStyle='#ff79ae';ctx.fillRect(mx+b.x/WORLD.w*mw-1,my+b.y/WORLD.h*mh-1,3,3)}ctx.restore();ctx.fillStyle='#bcefff';ctx.font='9px system-ui';ctx.fillText('FRONTIER MAP',mx+7,my+11);
+}
+function drawPerson(x,y,color,symbol,hp=1,isPlayer=false){ctx.save();ctx.translate(x,y);ctx.fillStyle='#08101b88';ctx.beginPath();ctx.ellipse(0,13,17,8,0,0,7);ctx.fill();ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=isPlayer?18:8;ctx.beginPath();ctx.arc(0,0,15,0,7);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.font='17px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(symbol,0,0);ctx.fillStyle='#152035';ctx.fillRect(-17,-24,34,4);ctx.fillStyle=isPlayer?'#5dffb0':'#ff789d';ctx.fillRect(-17,-24,34*Math.max(0,hp),4);if(isPlayer){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,19,0,7);ctx.stroke()}ctx.restore()}
+function loop(t){if(!playing)return;let dt=Math.min(.033,(t-last)/1000||.016);last=t;update(dt);draw();requestAnimationFrame(loop)}
+// initial attractive title-screen scene
+player={x:1100,y:800,hp:100};zone={x:1100,y:800,r:900};cam={x:0,y:0};decor=Array.from({length:70},()=>({x:rand(0,WORLD.w),y:rand(0,WORLD.h),type:'tree',s:rand(.6,1.4)}));draw();
+})();
+</script>
+</body>
+</html>
